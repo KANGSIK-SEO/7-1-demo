@@ -1,4 +1,7 @@
-"""비밀번호 해시(scrypt)와 서명된 세션 토큰(HMAC). 서버리스 환경을 위해 서버 저장소 없이 검증한다."""
+"""비밀번호 해시(scrypt)와 서명된 세션 토큰(HMAC).
+
+서버리스 환경을 위해 서버 저장소 없이 검증한다.
+"""
 
 import base64
 import hashlib
@@ -15,12 +18,14 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def hash_password(password: str) -> str:
+    """비밀번호를 무작위 salt와 함께 scrypt로 해시해 문자열로 돌려준다."""
     salt = os.urandom(16)
     digest = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
     return f"scrypt${salt.hex()}${digest.hex()}"
 
 
 def verify_password(password: str, stored: str) -> bool:
+    """비밀번호가 저장된 해시와 일치하는지 확인한다."""
     try:
         _, salt_hex, digest_hex = stored.split("$")
         digest = hashlib.scrypt(
@@ -48,6 +53,7 @@ def _sign(payload: str) -> str:
 
 
 def make_token(user_id: int, now: float | None = None) -> str:
+    """사용자 번호와 만료 시각을 담아 서명한 토큰을 만든다."""
     payload = _b64(
         json.dumps(
             {

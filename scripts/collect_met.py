@@ -1,4 +1,6 @@
-"""MET Open Access에서 유럽 회화(부서 11) 중 퍼블릭 도메인 + 이미지 있는 작품을 수집한다.
+"""MET Open Access에서 유럽 회화(부서 11)를 수집한다.
+
+퍼블릭 도메인이면서 이미지가 있는 작품만 모은다.
 
 사용: python3 scripts/collect_met.py [--limit N]
 API 키 불필요. 공식 제한(초당 80회)보다 훨씬 낮게 동시 요청 수를 제한한다.
@@ -14,6 +16,10 @@ DEPARTMENT_ID = 11  # European Paintings
 
 
 def to_row(o: dict) -> dict | None:
+    """MET 응답 한 건을 DB 행으로 바꾼다.
+
+    퍼블릭 도메인이 아니거나 이미지·제목이 없으면 None을 준다.
+    """
     if (
         not o.get("isPublicDomain")
         or not o.get("primaryImage")
@@ -50,6 +56,7 @@ def to_row(o: dict) -> dict | None:
 
 
 def main() -> None:
+    """대상 번호를 검색한 뒤 8개씩 동시에 조회해 저장한다."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0, help="0이면 전체")
     args = parser.parse_args()
@@ -71,7 +78,7 @@ def main() -> None:
     conn = connect()
     saved = skipped = failed = 0
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for obj_id, obj in zip(ids, pool.map(lambda i: _fetch(i), ids)):
+        for obj in pool.map(_fetch, ids):
             if obj is None:
                 failed += 1
                 continue

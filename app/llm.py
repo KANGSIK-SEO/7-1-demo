@@ -1,4 +1,7 @@
-"""Upstage solar-pro3 호출 (서버 측에서만 수행, 키는 응답에 노출하지 않는다)."""
+"""Upstage solar-pro3 호출.
+
+서버 측에서만 수행하고, 키는 응답에 노출하지 않는다.
+"""
 
 import json
 import logging
@@ -21,7 +24,10 @@ log = logging.getLogger("app.llm")
 def chat_completion(
     messages: list[dict], max_tokens: int = 700, temperature: float = 0.3
 ) -> str:
-    """정책 검사 → 타임아웃 있는 호출. 실패는 AIUnavailableError(code=AI_TIMEOUT/AI_ERROR ...)로 통일."""
+    """정책 검사 → 타임아웃 있는 호출.
+
+    실패는 AIUnavailableError(code=AI_TIMEOUT/AI_ERROR ...)로 통일.
+    """
     model = ensure_ai_allowed(ALLOWED_MODEL)
     body = json.dumps(
         {

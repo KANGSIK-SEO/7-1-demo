@@ -38,6 +38,7 @@ COLUMNS = (
 
 
 def connect() -> sqlite3.Connection:
+    """미술 DB에 연결하고 스키마를 적용한다."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -45,6 +46,7 @@ def connect() -> sqlite3.Connection:
 
 
 def upsert(conn: sqlite3.Connection, row: dict) -> None:
+    """작품 한 건을 넣고, 같은 출처의 같은 작품이 있으면 갱신한다."""
     placeholders = ", ".join("?" for _ in COLUMNS)
     updates = ", ".join(
         f"{c}=excluded.{c}"

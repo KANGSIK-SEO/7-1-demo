@@ -16,6 +16,10 @@ select = [
     "PLR0915", # 너무 긴 함수
 ]
 
+[lint.flake8-bugbear]
+# FastAPI는 기본값 자리에 Depends(...)를 쓰는 것이 정해진 사용법이다
+extend-immutable-calls = ["fastapi.Depends"]
+
 [lint.pydocstyle]
 convention = "pep257"
 

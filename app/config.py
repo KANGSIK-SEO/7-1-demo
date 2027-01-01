@@ -12,7 +12,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_dotenv() -> None:
-    """의존성 없이 .env를 읽는다. 이미 설정된 환경 변수(Vercel 등)는 덮어쓰지 않는다."""
+    """의존성 없이 .env를 읽는다.
+
+    이미 설정된 환경 변수(Vercel 등)는 덮어쓰지 않는다.
+    """
     env_file = ROOT / ".env"
     if not env_file.is_file():
         return
@@ -32,9 +35,13 @@ UPSTAGE_BASE_URL = "https://api.upstage.ai/v1"
 
 
 class AIUnavailableError(RuntimeError):
-    """정책상 AI 호출이 허용되지 않을 때 발생. code는 API 오류 응답에 그대로 쓴다."""
+    """정책상 AI 호출이 허용되지 않을 때 발생.
+
+    code는 API 오류 응답에 그대로 쓴다.
+    """
 
     def __init__(self, code: str, message: str):
+        """오류 코드와 사용자에게 보여줄 메시지를 저장한다."""
         super().__init__(message)
         self.code = code
 
@@ -54,6 +61,7 @@ def ensure_ai_allowed(model: str, today: date | None = None) -> str:
 
 
 def get_api_key() -> str:
+    """UPSTAGE_API_KEY를 돌려주고, 없으면 AIUnavailableError를 낸다."""
     key = os.environ.get("UPSTAGE_API_KEY", "")
     if not key:
         raise AIUnavailableError(
@@ -63,6 +71,7 @@ def get_api_key() -> str:
 
 
 def get_secret_key() -> str:
+    """세션 서명용 SECRET_KEY를 돌려주고, 32자 미만이면 오류를 낸다."""
     key = os.environ.get("SECRET_KEY", "")
     if len(key) < 32:
         raise RuntimeError("SECRET_KEY가 없거나 너무 짧습니다 (32자 이상).")

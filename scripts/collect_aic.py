@@ -34,6 +34,10 @@ PAGE_SIZE = 100
 
 
 def to_row(a: dict) -> dict | None:
+    """AIC 응답 한 건을 DB 행으로 바꾼다.
+
+    퍼블릭 도메인이 아니거나 이미지·제목이 없으면 None을 준다.
+    """
     if (
         not a.get("is_public_domain")
         or not a.get("image_id")
@@ -66,7 +70,8 @@ def to_row(a: dict) -> dict | None:
     }
 
 
-# AIC 검색 API는 한 질의에서 1000건까지만 조회되므로(초과 시 403) 제작 시기 구간으로 나눠 수집한다.
+# AIC 검색 API는 한 질의에서 1000건까지만 조회되므로(초과 시 403) 제작 시기
+# 구간으로 나눠 수집한다.
 WINDOWS = (
     [(None, 1600)]
     + [(y, y + 50) for y in range(1600, 2000, 50)]
@@ -75,9 +80,12 @@ WINDOWS = (
 
 
 def window_filters(lo, hi) -> dict:
+    """제작 시기 [lo, hi) 구간의 회화를 찾는 검색 조건을 만든다."""
     f = {
         "query[bool][must][0][term][is_public_domain]": "true",
-        "query[bool][must][1][term][classification_titles.keyword]": "painting",
+        "query[bool][must][1][term][classification_titles.keyword]": (
+            "painting"
+        ),
     }
     n = 2
     if lo is not None:
@@ -89,6 +97,7 @@ def window_filters(lo, hi) -> dict:
 
 
 def main() -> None:
+    """제작 시기 구간과 페이지를 차례로 돌며 작품을 저장한다."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0, help="0이면 전체")
     args = parser.parse_args()
@@ -120,11 +129,13 @@ def main() -> None:
             conn.commit()
             pg = data["pagination"]
             print(
-                f"  [{lo}~{hi}) page {page}/{pg['total_pages']} (구간 {pg['total']}건) 누적 {saved}"
+                f"  [{lo}~{hi}) page {page}/{pg['total_pages']} (구간 "
+                f"{pg['total']}건) 누적 {saved}"
             )
             if pg["total"] > 1000:
                 print(
-                    "  경고: 구간이 1000건을 넘어 일부가 누락됩니다. WINDOWS를 더 잘게 나누세요."
+                    "  경고: 구간이 1000건을 넘어 일부가 누락됩니다. "
+                    "WINDOWS를 더 잘게 나누세요."
                 )
             if args.limit and saved >= args.limit:
                 conn.close()

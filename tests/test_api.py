@@ -26,7 +26,10 @@ def fake_llm(calls):
     def _fake(messages, max_tokens=700, temperature=0.3):
         calls.append(messages)
         if "검색 의도 추출기" in messages[0]["content"]:
-            return '{"chitchat": false, "keywords": ["landscape", "spring"], "artist": null, "year_from": null, "year_to": null}'
+            return (
+                '{"chitchat": false, "keywords": ["landscape", "spring"], '
+                '"artist": null, "year_from": null, "year_to": null}'
+            )
         return "[1] 봄 풍경이 담긴 작품입니다."
 
     return _fake
@@ -141,7 +144,10 @@ def test_aic_image_urls_are_proxied(client):
 
     work = {
         "source": "aic",
-        "image_url": "https://www.artic.edu/iiif/2/bda9058b-5be6-37d0-e5a6-926584540757/full/1686,/0/default.jpg",
+        "image_url": (
+            "https://www.artic.edu/iiif/2/"
+            "bda9058b-5be6-37d0-e5a6-926584540757/full/1686,/0/default.jpg"
+        ),
     }
     out = art.with_proxy_urls(work)
     assert (

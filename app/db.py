@@ -1,7 +1,8 @@
 """사용자·대화 로그 DB.
 
-TURSO_DATABASE_URL이 있으면 Turso(HTTP API), 없으면 로컬 SQLite 파일(data/app.db)을 쓴다.
-두 백엔드 모두 execute(sql, params) -> list[dict] 로 동일하게 사용한다. (INSERT는 RETURNING 사용)
+TURSO_DATABASE_URL이 있으면 Turso(HTTP API), 없으면 로컬 SQLite
+파일(data/app.db)을 쓴다. 두 백엔드 모두 execute(sql, params) -> list[dict]
+로 동일하게 사용한다. (INSERT는 RETURNING 사용)
 """
 
 import json
@@ -33,13 +34,18 @@ SCHEMA = [
         artwork_ids TEXT,          -- JSON 배열 (artworks.id)
         created_at  TEXT NOT NULL
     )""",
-    "CREATE INDEX IF NOT EXISTS idx_chats_user_time ON chats (user_id, created_at)",
+    (
+        "CREATE INDEX IF NOT EXISTS idx_chats_user_time "
+        "ON chats (user_id, created_at)"
+    ),
 ]
 
 _initialized = False
 
 
 class DbError(RuntimeError):
+    """로컬 SQLite나 Turso 실행이 실패했을 때 발생한다."""
+
     pass
 
 
@@ -85,7 +91,9 @@ def _turso_execute(base: str, sql: str, params) -> list[dict]:
         f"{base}/v2/pipeline",
         data=json.dumps(body).encode(),
         headers={
-            "Authorization": f"Bearer {os.environ.get('TURSO_AUTH_TOKEN', '')}",
+            "Authorization": (
+                f"Bearer {os.environ.get('TURSO_AUTH_TOKEN', '')}"
+            ),
             "Content-Type": "application/json",
         },
     )
@@ -121,6 +129,7 @@ def _local_execute(sql: str, params) -> list[dict]:
 
 
 def execute(sql: str, params=()) -> list[dict]:
+    """스키마를 준비한 뒤 SQL을 실행하고 결과를 dict 목록으로 돌려준다."""
     ensure_schema()
     return _raw_execute(sql, params)
 
@@ -135,6 +144,7 @@ def _raw_execute(sql: str, params=()) -> list[dict]:
 
 
 def ensure_schema() -> None:
+    """테이블과 인덱스 생성을 프로세스당 한 번만 실행한다."""
     global _initialized
     if _initialized:
         return
@@ -148,5 +158,6 @@ def ensure_schema() -> None:
 
 
 def reset_for_tests() -> None:
+    """테스트에서 스키마 준비를 다시 하도록 표시를 지운다."""
     global _initialized
     _initialized = False
