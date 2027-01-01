@@ -1,4 +1,5 @@
 """비밀번호 해시(scrypt)와 서명된 세션 토큰(HMAC). 서버리스 환경을 위해 서버 저장소 없이 검증한다."""
+
 import base64
 import hashlib
 import hmac
@@ -22,7 +23,9 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, stored: str) -> bool:
     try:
         _, salt_hex, digest_hex = stored.split("$")
-        digest = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt_hex), n=2**14, r=8, p=1)
+        digest = hashlib.scrypt(
+            password.encode(), salt=bytes.fromhex(salt_hex), n=2**14, r=8, p=1
+        )
     except (ValueError, TypeError):
         return False
     return hmac.compare_digest(digest.hex(), digest_hex)
@@ -37,11 +40,22 @@ def _unb64(s: str) -> bytes:
 
 
 def _sign(payload: str) -> str:
-    return _b64(hmac.new(get_secret_key().encode(), payload.encode(), hashlib.sha256).digest())
+    return _b64(
+        hmac.new(
+            get_secret_key().encode(), payload.encode(), hashlib.sha256
+        ).digest()
+    )
 
 
 def make_token(user_id: int, now: float | None = None) -> str:
-    payload = _b64(json.dumps({"uid": user_id, "exp": int((now or time.time()) + TOKEN_TTL_SECONDS)}).encode())
+    payload = _b64(
+        json.dumps(
+            {
+                "uid": user_id,
+                "exp": int((now or time.time()) + TOKEN_TTL_SECONDS),
+            }
+        ).encode()
+    )
     return f"{payload}.{_sign(payload)}"
 
 

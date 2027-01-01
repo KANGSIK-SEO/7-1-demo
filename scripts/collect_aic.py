@@ -3,22 +3,42 @@
 사용: python3 scripts/collect_aic.py [--limit N]
 API 키 불필요. 이미지는 공식 IIIF 서버 URL로 저장한다.
 """
+
 import argparse
 
 from artdb import connect, get_json, upsert
 
 BASE = "https://api.artic.edu/api/v1"
 IIIF = "https://www.artic.edu/iiif/2"
-FIELDS = ",".join([
-    "id", "title", "artist_display", "artist_title", "date_display", "date_start", "date_end",
-    "medium_display", "classification_title", "department_title", "place_of_origin",
-    "style_title", "subject_titles", "image_id", "is_public_domain", "credit_line",
-])
+FIELDS = ",".join(
+    [
+        "id",
+        "title",
+        "artist_display",
+        "artist_title",
+        "date_display",
+        "date_start",
+        "date_end",
+        "medium_display",
+        "classification_title",
+        "department_title",
+        "place_of_origin",
+        "style_title",
+        "subject_titles",
+        "image_id",
+        "is_public_domain",
+        "credit_line",
+    ]
+)
 PAGE_SIZE = 100
 
 
 def to_row(a: dict) -> dict | None:
-    if not a.get("is_public_domain") or not a.get("image_id") or not a.get("title"):
+    if (
+        not a.get("is_public_domain")
+        or not a.get("image_id")
+        or not a.get("title")
+    ):
         return None
     image_id = a["image_id"]
     return {
@@ -47,7 +67,11 @@ def to_row(a: dict) -> dict | None:
 
 
 # AIC 검색 API는 한 질의에서 1000건까지만 조회되므로(초과 시 403) 제작 시기 구간으로 나눠 수집한다.
-WINDOWS = [(None, 1600)] + [(y, y + 50) for y in range(1600, 2000, 50)] + [(2000, None)]
+WINDOWS = (
+    [(None, 1600)]
+    + [(y, y + 50) for y in range(1600, 2000, 50)]
+    + [(2000, None)]
+)
 
 
 def window_filters(lo, hi) -> dict:
@@ -74,9 +98,15 @@ def main() -> None:
     for lo, hi in WINDOWS:
         page = 1
         while True:
-            data = get_json(f"{BASE}/artworks/search", {
-                **window_filters(lo, hi), "fields": FIELDS, "limit": PAGE_SIZE, "page": page,
-            })
+            data = get_json(
+                f"{BASE}/artworks/search",
+                {
+                    **window_filters(lo, hi),
+                    "fields": FIELDS,
+                    "limit": PAGE_SIZE,
+                    "page": page,
+                },
+            )
             items = (data or {}).get("data") or []
             if not items:
                 break
@@ -89,9 +119,13 @@ def main() -> None:
                 saved += 1
             conn.commit()
             pg = data["pagination"]
-            print(f"  [{lo}~{hi}) page {page}/{pg['total_pages']} (구간 {pg['total']}건) 누적 {saved}")
+            print(
+                f"  [{lo}~{hi}) page {page}/{pg['total_pages']} (구간 {pg['total']}건) 누적 {saved}"
+            )
             if pg["total"] > 1000:
-                print("  경고: 구간이 1000건을 넘어 일부가 누락됩니다. WINDOWS를 더 잘게 나누세요.")
+                print(
+                    "  경고: 구간이 1000건을 넘어 일부가 누락됩니다. WINDOWS를 더 잘게 나누세요."
+                )
             if args.limit and saved >= args.limit:
                 conn.close()
                 print(f"완료(limit): 저장 {saved}, 제외 {skipped}")

@@ -1,4 +1,5 @@
 """읽기 전용 미술 DB(data/art.db) 검색."""
+
 import re
 import sqlite3
 
@@ -19,9 +20,11 @@ def with_proxy_urls(work: dict) -> dict:
     if work.get("source") == "aic":
         m = AIC_IMAGE_RE.search(work.get("image_url") or "")
         if m:
-            work = {**work,
-                    "thumbnail_url": f"/api/img/aic/{m.group(1)}?w=400",
-                    "image_url": f"/api/img/aic/{m.group(1)}?w=1686"}
+            work = {
+                **work,
+                "thumbnail_url": f"/api/img/aic/{m.group(1)}?w=400",
+                "image_url": f"/api/img/aic/{m.group(1)}?w=1686",
+            }
     return work
 
 
@@ -39,8 +42,13 @@ def _fts_query(keywords: list[str]) -> str:
     return " OR ".join(f'"{t}"' for t in dict.fromkeys(tokens))
 
 
-def search(keywords: list[str], artist: str | None = None,
-           year_from: int | None = None, year_to: int | None = None, limit: int = 6) -> list[dict]:
+def search(
+    keywords: list[str],
+    artist: str | None = None,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    limit: int = 6,
+) -> list[dict]:
     where, params = ["a.is_public_domain = 1"], []
     if artist:
         where.append("a.artist LIKE ?")
@@ -56,13 +64,17 @@ def search(keywords: list[str], artist: str | None = None,
     conn = _connect()
     try:
         if fts:
-            sql = (f"SELECT {CARD_FIELDS} FROM artworks_fts f JOIN artworks a ON a.id = f.rowid "
-                   f"WHERE artworks_fts MATCH ? AND {' AND '.join(where)} "
-                   "ORDER BY a.is_highlight DESC, bm25(artworks_fts) LIMIT ?")
+            sql = (
+                f"SELECT {CARD_FIELDS} FROM artworks_fts f JOIN artworks a ON a.id = f.rowid "
+                f"WHERE artworks_fts MATCH ? AND {' AND '.join(where)} "
+                "ORDER BY a.is_highlight DESC, bm25(artworks_fts) LIMIT ?"
+            )
             rows = conn.execute(sql, [fts, *params, limit]).fetchall()
         else:
-            sql = (f"SELECT {CARD_FIELDS} FROM artworks a WHERE {' AND '.join(where)} "
-                   "ORDER BY a.is_highlight DESC, a.id LIMIT ?")
+            sql = (
+                f"SELECT {CARD_FIELDS} FROM artworks a WHERE {' AND '.join(where)} "
+                "ORDER BY a.is_highlight DESC, a.id LIMIT ?"
+            )
             rows = conn.execute(sql, [*params, limit]).fetchall()
         return [with_proxy_urls(dict(r)) for r in rows]
     finally:

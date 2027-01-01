@@ -3,6 +3,7 @@
 사용: python3 scripts/collect_met.py [--limit N]
 API 키 불필요. 공식 제한(초당 80회)보다 훨씬 낮게 동시 요청 수를 제한한다.
 """
+
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 
@@ -13,7 +14,11 @@ DEPARTMENT_ID = 11  # European Paintings
 
 
 def to_row(o: dict) -> dict | None:
-    if not o.get("isPublicDomain") or not o.get("primaryImage") or not o.get("title"):
+    if (
+        not o.get("isPublicDomain")
+        or not o.get("primaryImage")
+        or not o.get("title")
+    ):
         return None
     tags = [t["term"] for t in (o.get("tags") or []) if t.get("term")]
     return {
@@ -26,14 +31,17 @@ def to_row(o: dict) -> dict | None:
         "year_start": o.get("objectBeginDate"),
         "year_end": o.get("objectEndDate"),
         "medium": o.get("medium") or None,
-        "classification": o.get("classification") or o.get("objectName") or None,
+        "classification": o.get("classification")
+        or o.get("objectName")
+        or None,
         "department": o.get("department") or None,
         "origin": o.get("culture") or o.get("artistNationality") or None,
         "style": o.get("period") or None,
         "subjects": ", ".join(tags) or None,
         "image_url": o["primaryImage"],
         "thumbnail_url": o.get("primaryImageSmall") or None,
-        "source_url": o.get("objectURL") or f"https://www.metmuseum.org/art/collection/search/{o['objectID']}",
+        "source_url": o.get("objectURL")
+        or f"https://www.metmuseum.org/art/collection/search/{o['objectID']}",
         "credit_line": o.get("creditLine") or None,
         "is_public_domain": 1,
         "license": "CC0",
@@ -46,9 +54,15 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="0이면 전체")
     args = parser.parse_args()
 
-    search = get_json(f"{BASE}/search", {
-        "departmentId": DEPARTMENT_ID, "isPublicDomain": "true", "hasImages": "true", "q": "*",
-    })
+    search = get_json(
+        f"{BASE}/search",
+        {
+            "departmentId": DEPARTMENT_ID,
+            "isPublicDomain": "true",
+            "hasImages": "true",
+            "q": "*",
+        },
+    )
     ids = (search or {}).get("objectIDs") or []
     if args.limit:
         ids = ids[: args.limit]

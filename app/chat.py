@@ -1,4 +1,5 @@
 """질문 → (검색 의도 추출) → 미술 DB 검색 → (근거 기반 답변 생성) 파이프라인."""
+
 import json
 import logging
 import re
@@ -38,16 +39,26 @@ def _parse_intent(text: str) -> dict:
     return {
         "chitchat": bool(data.get("chitchat")),
         "keywords": [str(k) for k in kw][:6] if isinstance(kw, list) else [],
-        "artist": data.get("artist") if isinstance(data.get("artist"), str) else None,
-        "year_from": data.get("year_from") if isinstance(data.get("year_from"), int) else None,
-        "year_to": data.get("year_to") if isinstance(data.get("year_to"), int) else None,
+        "artist": data.get("artist")
+        if isinstance(data.get("artist"), str)
+        else None,
+        "year_from": data.get("year_from")
+        if isinstance(data.get("year_from"), int)
+        else None,
+        "year_to": data.get("year_to")
+        if isinstance(data.get("year_to"), int)
+        else None,
     }
 
 
 def extract_intent(question: str) -> dict:
     raw = llm.chat_completion(
-        [{"role": "system", "content": INTENT_SYSTEM}, {"role": "user", "content": question}],
-        max_tokens=200, temperature=0.0,
+        [
+            {"role": "system", "content": INTENT_SYSTEM},
+            {"role": "user", "content": question},
+        ],
+        max_tokens=200,
+        temperature=0.0,
     )
     return _parse_intent(raw)
 
@@ -55,9 +66,18 @@ def extract_intent(question: str) -> dict:
 def find_artworks(intent: dict) -> list[dict]:
     if intent["chitchat"]:
         return []
-    found = art.search(intent["keywords"], intent["artist"], intent["year_from"], intent["year_to"])
-    if not found and (intent["artist"] or intent["year_from"] or intent["year_to"]):
-        found = art.search(intent["keywords"])  # 조건이 너무 좁으면 키워드만으로 완화
+    found = art.search(
+        intent["keywords"],
+        intent["artist"],
+        intent["year_from"],
+        intent["year_to"],
+    )
+    if not found and (
+        intent["artist"] or intent["year_from"] or intent["year_to"]
+    ):
+        found = art.search(
+            intent["keywords"]
+        )  # 조건이 너무 좁으면 키워드만으로 완화
     return found
 
 
@@ -71,10 +91,22 @@ def _format_results(works: list[dict]) -> str:
     )
 
 
-def compose_answer(question: str, works: list[dict], history: list[dict]) -> str:
-    past = "\n".join(f"Q: {h['question']}\nA: {(h['answer'] or '')[:300]}" for h in history) or "(없음)"
+def compose_answer(
+    question: str, works: list[dict], history: list[dict]
+) -> str:
+    past = (
+        "\n".join(
+            f"Q: {h['question']}\nA: {(h['answer'] or '')[:300]}"
+            for h in history
+        )
+        or "(없음)"
+    )
     user = f"[이전 대화]\n{past}\n\n[검색 결과]\n{_format_results(works)}\n\n[질문]\n{question}"
     return llm.chat_completion(
-        [{"role": "system", "content": ANSWER_SYSTEM}, {"role": "user", "content": user}],
-        max_tokens=700, temperature=0.3,
+        [
+            {"role": "system", "content": ANSWER_SYSTEM},
+            {"role": "user", "content": user},
+        ],
+        max_tokens=700,
+        temperature=0.3,
     )

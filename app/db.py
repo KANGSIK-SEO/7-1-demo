@@ -3,6 +3,7 @@
 TURSO_DATABASE_URL이 있으면 Turso(HTTP API), 없으면 로컬 SQLite 파일(data/app.db)을 쓴다.
 두 백엔드 모두 execute(sql, params) -> list[dict] 로 동일하게 사용한다. (INSERT는 RETURNING 사용)
 """
+
 import json
 import logging
 import os
@@ -71,10 +72,15 @@ def _from_value(v: dict):
 
 
 def _turso_execute(base: str, sql: str, params) -> list[dict]:
-    body = {"requests": [
-        {"type": "execute", "stmt": {"sql": sql, "args": [_to_arg(p) for p in params]}},
-        {"type": "close"},
-    ]}
+    body = {
+        "requests": [
+            {
+                "type": "execute",
+                "stmt": {"sql": sql, "args": [_to_arg(p) for p in params]},
+            },
+            {"type": "close"},
+        ]
+    }
     req = urllib.request.Request(
         f"{base}/v2/pipeline",
         data=json.dumps(body).encode(),
@@ -93,7 +99,10 @@ def _turso_execute(base: str, sql: str, params) -> list[dict]:
         raise DbError(first["error"].get("message", "Turso 오류"))
     result = first["response"]["result"]
     cols = [c["name"] for c in result["cols"]]
-    return [dict(zip(cols, (_from_value(v) for v in row))) for row in result["rows"]]
+    return [
+        dict(zip(cols, (_from_value(v) for v in row)))
+        for row in result["rows"]
+    ]
 
 
 def _local_execute(sql: str, params) -> list[dict]:
@@ -118,7 +127,11 @@ def execute(sql: str, params=()) -> list[dict]:
 
 def _raw_execute(sql: str, params=()) -> list[dict]:
     base = _turso_url()
-    return _turso_execute(base, sql, params) if base else _local_execute(sql, params)
+    return (
+        _turso_execute(base, sql, params)
+        if base
+        else _local_execute(sql, params)
+    )
 
 
 def ensure_schema() -> None:
@@ -128,7 +141,10 @@ def ensure_schema() -> None:
     for stmt in SCHEMA:
         _raw_execute(stmt)
     _initialized = True
-    log.info("db_schema_ready backend=%s", "turso" if _turso_url() else "local_sqlite")
+    log.info(
+        "db_schema_ready backend=%s",
+        "turso" if _turso_url() else "local_sqlite",
+    )
 
 
 def reset_for_tests() -> None:
